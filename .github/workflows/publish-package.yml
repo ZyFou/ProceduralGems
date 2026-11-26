@@ -2,6 +2,12 @@ name: Publish package
 
 # Publishing a GitHub release publishes that exact tag to npm. The tag is the version:
 # v0.2.0 goes to the "latest" dist-tag, v0.3.0-beta.1 (or a release marked pre-release) to "next".
+#
+# npm authentication is OIDC trusted publishing, no token: on npmjs.com, procedural-gems → Settings →
+# Trusted publishing → GitHub Actions, user ZyFou, repository ProceduralGems, workflow
+# publish-package.yml, with "npm publish" allowed.
+# Afterwards the release is registered with the site API (changelog, version badge) when the
+# API_URL variable and the RELEASE_TOKEN secret exist; RELEASE_TOKEN matches the one in the server .env.
 
 on:
   release:
@@ -103,6 +109,10 @@ jobs:
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # Trusted publishing needs npm 11.5.1 or newer, whatever Node 24 happens to bundle.
+      - name: Update npm
+        run: npm install --global npm@11 && npm --version
       - uses: actions/download-artifact@v4
         with:
           name: package
