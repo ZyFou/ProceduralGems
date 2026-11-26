@@ -1,0 +1,14 @@
+{
+  "order": 3,
+  "title": "HTML tag, no build step",
+  "description": "A single HTML file using the <procedural-gem> custom element from a CDN through an import map. Serve the folder with any static server.",
+  "stack": [
+    "element",
+    "no build"
+  ],
+  "entry": "index.html",
+  "lang": "html",
+  "run": [
+    "npx serve ."
+  ]
+}

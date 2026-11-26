@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Monochrome on near-black. The gems are the only colour on the page. */
+:root {
+  --background: #050506;
+  --foreground: #fafafa;
+  --muted: #a1a1aa;
+  --dim: #71717a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --fill: rgba(255, 255, 255, 0.06);
+  --fill-strong: rgba(255, 255, 255, 0.13);
+  --glass: rgba(10, 10, 12, 0.55);
+  --glass-solid: rgba(12, 12, 14, 0.92);
+  --radius: 12px;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-glass: var(--glass);
+  --color-glass-solid: var(--glass-solid);
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 { letter-spacing: -0.022em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: rgba(255, 255, 255, 0.9); color: #0a0a0b; }
+  :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; border-radius: 4px; }
+  code, kbd, pre { font-family: var(--font-mono); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+@utility float-shadow {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+@utility glass-solid {
+  background: var(--glass-solid);
+  border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+@utility hairline {
+  background: linear-gradient(to right, transparent, var(--line-strong) 20%, var(--line-strong) 80%, transparent);
+  height: 1px;
+}
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+@utility tabular { font-variant-numeric: tabular-nums; }
+
+/* faint drafting grid behind sections */
+.grid-fade {
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 0%, transparent 75%);
+  opacity: 0.35;
+}
+
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* 7x7 dot-matrix spinner: a head with a fading tail runs round a ring of 16 LEDs */
+.matrix { --s: 16px; --step: 50ms; display: grid; grid-template: repeat(7, 1fr) / repeat(7, 1fr); gap: calc(var(--s) * 0.045); width: var(--s); height: var(--s); flex: none; }
+.matrix i { position: relative; border-radius: 28%; background: rgba(255, 255, 255, 0.07); }
+.matrix i.x { visibility: hidden; }
+.matrix i.r { background: rgba(255, 255, 255, 0.14); }
+.matrix i.r::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; box-shadow: 0 0 calc(var(--s) * 0.12) rgba(255, 255, 255, 0.9), 0 0 calc(var(--s) * 0.3) rgba(255, 255, 255, 0.45); opacity: 0; animation: matrix-trail calc(var(--step) * 16) step-end infinite; animation-delay: calc(var(--step) * (var(--i) - 16)); }
+@keyframes matrix-trail { 0.00% { opacity: 1; } 6.25% { opacity: 1; } 12.50% { opacity: 0.95; } 18.75% { opacity: 0.9; } 25.00% { opacity: 0.82; } 31.25% { opacity: 0.7; } 37.50% { opacity: 0.5; } 43.75% { opacity: 0.36; } 50.00% { opacity: 0.26; } 56.25% { opacity: 0.19; } 62.50% { opacity: 0.13; } 68.75% { opacity: 0.09; } 75.00% { opacity: 0.06; } 81.25% { opacity: 0.04; } 87.50% { opacity: 0.025; } 93.75% { opacity: 0.012; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .matrix i.r::after { animation-duration: 2s !important; } }

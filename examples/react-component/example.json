@@ -1,0 +1,11 @@
+{
+  "order": 4,
+  "title": "React component",
+  "description": "A small <GemCanvas> wrapper around mountGem that survives StrictMode double mounting and forwards prop changes without remounting.",
+  "stack": [
+    "react",
+    "vite"
+  ],
+  "entry": "src/GemCanvas.jsx",
+  "lang": "ts"
+}

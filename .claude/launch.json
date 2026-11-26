@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 6071 },
+    { "name": "site-alt", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--workspace=site", "--", "--port", "6073"], "port": 6073 },
+    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:api"], "port": 6072 }
+  ]
+}

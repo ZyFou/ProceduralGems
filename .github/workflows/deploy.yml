@@ -1,0 +1,185 @@
+name: Deploy site and API
+
+# Pushes to main build the site and the API, copy them to the server over SSH and restart them
+# under pm2. Until the deploy secrets exist the workflow still builds and tests, then stops.
+#
+# Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY
+# Variables: API_URL   public API base, e.g. https://api.example.com/api/v1 (baked into the site build)
+#            SITE_DIR  default /home/ProceduralGems
+#            API_DIR   default /home/ProceduralGemsApi
+#            SITE_PORT default 6071        API_PORT default 6072
+# The server needs Node 22.13+, pm2, and an .env file in API_DIR (see api/.env.example).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: procedural-gems-production
+  cancel-in-progress: true
+
+env:
+  SITE_DIR: ${{ vars.SITE_DIR || '/home/ProceduralGems' }}
+  API_DIR: ${{ vars.API_DIR || '/home/ProceduralGemsApi' }}
+  SITE_PORT: ${{ vars.SITE_PORT || '6071' }}
+  API_PORT: ${{ vars.API_PORT || '6072' }}
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+
+      # ---------- site ----------
+      - run: npm ci
+      - name: Test the library
+        run: npm test
+      - name: Build library, examples and site
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: npm run build
+      - name: Verify site build
+        run: test -f site/dist/index.html
+
+      # ---------- api ----------
+      - name: Install API dependencies
+        working-directory: api
+        run: npm ci
+      - name: Test the API
+        working-directory: api
+        run: npm test
+
+      # ---------- deploy ----------
+      - name: Check deployment secrets
+        id: secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::warning::DEPLOY_HOST, DEPLOY_USER or DEPLOY_SSH_KEY is missing. Built and tested, nothing deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure SSH
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -T 15 -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Test SSH connection
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: ssh -o BatchMode=yes -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" "node --version && npm --version && pm2 --version && mkdir -p '$SITE_DIR' '$API_DIR'"
+
+      - name: Upload site
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: rsync --archive --compress --delete --itemize-changes site/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$SITE_DIR/"
+
+      # .env and the SQLite database live on the server and are never overwritten.
+      - name: Upload API
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          rsync --archive --compress --delete --itemize-changes \
+            --exclude='.env' --exclude='node_modules/' --exclude='storage/' --exclude='logs/' \
+            api/ "$DEPLOY_USER@$DEPLOY_HOST:$API_DIR/"
+
+      - name: Install, migrate and restart
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "SITE_DIR='$SITE_DIR' API_DIR='$API_DIR' SITE_PORT='$SITE_PORT' API_PORT='$API_PORT' bash -s" <<'REMOTE'
+            set -Eeuo pipefail
+
+            on_error() {
+              code=$?
+              set +e
+              echo "DEPLOYMENT FAILED (exit $code)"
+              pm2 list
+              pm2 logs procedural-gems-api --lines 80 --nostream
+              pm2 logs procedural-gems-site --lines 30 --nostream
+              ss -ltnp | grep -E ":$SITE_PORT|:$API_PORT"
+              exit "$code"
+            }
+            trap on_error ERR
+
+            test -f "$SITE_DIR/index.html"
+            test -f "$API_DIR/package-lock.json"
+            if [ ! -f "$API_DIR/.env" ]; then
+              echo "ERROR: $API_DIR/.env is missing. Create it from .env.example first."
+              exit 1
+            fi
+
+            cd "$API_DIR"
+            npm ci --omit=dev
+            npm run migrate
+
+            if pm2 describe procedural-gems-site > /dev/null 2>&1; then
+              pm2 restart procedural-gems-site
+            else
+              pm2 serve "$SITE_DIR" "$SITE_PORT" --name procedural-gems-site --spa
+            fi
+
+            # NODE_ENV must be explicit: production turns on the Secure cookie and the config checks.
+            export NODE_ENV=production
+            pm2 startOrRestart ecosystem.config.cjs --env production --update-env
+            pm2 save
+
+            sleep 4
+            curl --fail --silent --show-error --max-time 20 "http://127.0.0.1:$SITE_PORT/" > /dev/null
+            curl --fail --silent --show-error --max-time 20 "http://127.0.0.1:$API_PORT/health"
+            echo
+            echo "Deployment successful"
+          REMOTE
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            if [ "${{ job.status }}" != "success" ]; then
+              echo "## Deployment failed"
+              echo "Open the failed step for the error and the pm2 logs."
+            elif [ "${{ steps.secrets.outputs.ready }}" = "true" ]; then
+              echo "## Deployed"
+              echo "- Site: \`$SITE_DIR\` on port \`$SITE_PORT\` (pm2: procedural-gems-site)"
+              echo "- API: \`$API_DIR\` on port \`$API_PORT\` (pm2: procedural-gems-api)"
+              echo "- Commit: \`${{ github.sha }}\`"
+            else
+              echo "## Built, not deployed"
+              echo "Add the DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY secrets to enable deployment."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

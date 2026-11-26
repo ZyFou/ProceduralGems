@@ -1,0 +1,12 @@
+{
+  "order": 5,
+  "title": "Cave as a page background",
+  "description": "The WebGPU crystal cave mounted behind a hero section as a click-through backdrop, with a still gradient left in place where WebGPU is missing.",
+  "stack": [
+    "cave",
+    "webgpu",
+    "vite"
+  ],
+  "entry": "main.js",
+  "lang": "ts"
+}

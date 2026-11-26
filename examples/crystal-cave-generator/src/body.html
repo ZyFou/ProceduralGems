@@ -1,0 +1,54 @@
+<canvas id="view" aria-label="Rendered crystal cave. Drag to orbit, scroll to zoom."></canvas>
+<div class="letterbox" aria-hidden="true"></div>
+
+<header class="brand glass">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l3 5-6 13L6 8z"/><path d="M6 8h12"/><path d="M12 21l-2-13 2-5 2 5z"/></svg>
+  <div class="brand-text">
+    <h1>Crystal Cave</h1>
+    <p id="subtitle">Quartz Grotto · seed 2187</p>
+  </div>
+  <div class="brand-actions">
+    <button class="btn btn-icon" id="btn-reset" type="button" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/></svg></button>
+    <button class="btn btn-icon" id="btn-shot" type="button" title="Save screenshot (P)" aria-label="Save screenshot" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="btn btn-icon" id="btn-full" type="button" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="btn btn-icon" id="btn-hide" type="button" title="Hide panels (H)" aria-label="Hide panels"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></svg></button>
+  </div>
+</header>
+
+<aside class="panel glass" id="panel" aria-label="Cave settings">
+  <div class="panel-top">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Setting groups"></div>
+    <button class="btn btn-icon" id="btn-collapse" type="button" title="Collapse settings" aria-label="Collapse settings" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+  </div>
+  <div class="panel-head">
+    <h2 id="sec-title">Scene</h2>
+    <p id="sec-note"></p>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+
+<div class="hud glass" aria-label="Render statistics">
+  <div class="stat"><span class="stat-k">FPS</span><span class="stat-v" id="s-fps">–</span></div>
+  <div class="stat"><span class="stat-k">Render</span><span class="stat-v" id="s-res">–</span></div>
+  <div class="stat"><span class="stat-k">Crystals</span><span class="stat-v" id="s-crystals">–</span></div>
+  <div class="stat"><span class="stat-k">Triangles</span><span class="stat-v" id="s-tris">–</span></div>
+</div>
+
+<p class="hints"><span>Drag to orbit</span><span>Scroll to zoom</span><span>Right-drag to pan</span><span><kbd>R</kbd> reseed</span><span id="hint-shot" hidden><kbd>P</kbd> screenshot</span><span><kbd>H</kbd> hide panels</span><span><kbd>Space</kbd> pause</span></p>
+
+<button class="btn show-ui glass" id="btn-show" type="button">Show panels</button>
+
+<div class="toast glass" id="busy" role="status"><span class="spinner" aria-hidden="true"></span>Growing crystals</div>
+
+<div class="toast toast-note glass" id="note" role="status" hidden></div>
+
+<div class="dialog glass" id="error" role="alert" hidden>
+  <h2>Renderer error</h2>
+  <p id="error-text"></p>
+  <button class="btn" id="error-close" type="button">Dismiss</button>
+</div>
+
+<div class="dialog glass" id="fallback" hidden>
+  <h2>This browser has no WebGPU</h2>
+  <p>The cave is rendered with WebGPU, which this browser or device does not provide. Open the page in a current version of Chrome, Edge or Safari on a device with a GPU. On Firefox, WebGPU may need to be enabled in settings.</p>
+</div>

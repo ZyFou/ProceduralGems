@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>procedural-gems: cave background</title>
+    <style>
+      body { margin: 0; background: #050506; color: #fafafa; font: 16px/1.6 system-ui, sans-serif; }
+      /* the fallback is simply what is behind the canvas */
+      #backdrop { position: fixed; inset: 0; background: radial-gradient(120% 90% at 60% 20%, #1a1622 0%, #060607 62%); }
+      #backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.75), transparent 70%); pointer-events: none; }
+      main { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; max-width: 560px; padding: 0 32px; }
+      h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1; letter-spacing: -0.03em; margin: 0 0 16px; }
+      p { color: #d4d4d8; margin: 0 0 24px; }
+      button { font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div id="backdrop"></div>
+    <main>
+      <h1>A cave behind your content.</h1>
+      <p>The backdrop ignores the pointer, orbits slowly, pauses when it scrolls out of view and lowers its own resolution if frames run long.</p>
+      <div><button id="next" type="button">Another cave</button></div>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "name": "procedural-gems",
+  "version": "0.1.0",
+  "description": "Procedural, ray-traced gems and crystals for Three.js scenes and for the web page itself: floating, scroll-morphing gem elements with no assets to load.",
+  "keywords": [
+    "three",
+    "threejs",
+    "procedural",
+    "gems",
+    "crystals",
+    "shader",
+    "refraction",
+    "webgl",
+    "scroll",
+    "generative"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "author": "ZyFou",
+  "homepage": "https://github.com/ZyFou/ProceduralGems#readme",
+  "bugs": "https://github.com/ZyFou/ProceduralGems/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZyFou/ProceduralGems.git",
+    "directory": "packages/procedural-gems"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": [
+    "./dist/element.js"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom.d.ts",
+      "import": "./dist/dom.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
+    "./export": {
+      "types": "./dist/export.d.ts",
+      "import": "./dist/export.js"
+    },
+    "./cave": {
+      "types": "./dist/cave.d.ts",
+      "import": "./dist/cave.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../tools/build-lib.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepack": "node ../../tools/build-lib.mjs"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.0",
+    "three": "^0.187.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.6"
+  }
+}

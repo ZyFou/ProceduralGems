@@ -1,0 +1,15 @@
+{
+  "order": 6,
+  "title": "The original cave generator",
+  "description": "The complete standalone WebGPU app the package grew out of: eight tabs of controls for the chamber, crystals, optics, water, light and camera. Builds to one self-contained HTML file.",
+  "stack": [
+    "webgpu",
+    "no dependencies"
+  ],
+  "entry": "src/main.js",
+  "lang": "ts",
+  "run": [
+    "node build.mjs",
+    "open index.html"
+  ]
+}

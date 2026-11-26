@@ -1,0 +1,11 @@
+{
+  "order": 1,
+  "title": "Three.js scene",
+  "description": "A gem in an ordinary three.js scene with orbit controls. Shows regrowing, retinting and several stones sharing one shader program.",
+  "stack": [
+    "three",
+    "vite"
+  ],
+  "entry": "main.js",
+  "lang": "ts"
+}

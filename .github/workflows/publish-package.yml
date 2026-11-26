@@ -1,0 +1,179 @@
+name: Publish package
+
+# Publishing a GitHub release publishes that exact tag to npm. The tag is the version:
+# v0.2.0 goes to the "latest" dist-tag, v0.3.0-beta.1 (or a release marked pre-release) to "next".
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag to publish (for example v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      dist-tag: ${{ steps.version.outputs.dist-tag }}
+      gzip: ${{ steps.size.outputs.gzip }}
+      min: ${{ steps.size.outputs.min }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,body > release.json
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const release = JSON.parse(readFileSync('release.json', 'utf8'));
+          if (release.isDraft) throw new Error('Publish the GitHub release first.');
+          appendFileSync(process.env.GITHUB_OUTPUT, `tag=${process.env.RELEASE_TAG}\n`);
+          NODE
+      - run: npm ci
+      - name: Set package version from release tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const version = process.env.RELEASE_TAG.replace(/^v/, '');
+          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version))
+            throw new Error('Release tag must be a SemVer version, optionally prefixed with v.');
+          // No commit and no tag are created: the tag stays the single source of the version.
+          execFileSync('npm', ['version', version, '--workspace=procedural-gems', '--no-git-tag-version', '--allow-same-version', '--ignore-scripts'], { stdio: 'inherit' });
+          const release = JSON.parse(readFileSync('release.json', 'utf8'));
+          const distTag = release.isPrerelease || version.includes('-') ? 'next' : 'latest';
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\ndist-tag=${distTag}\n`);
+          NODE
+      - name: Test, build, size budget, tarball smoke test
+        run: npm run check:lib
+      - name: Read bundle size
+        id: size
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const core = JSON.parse(readFileSync('site/src/generated/size.json', 'utf8')).entries.find((e) => e.name === 'procedural-gems');
+          appendFileSync(process.env.GITHUB_OUTPUT, `gzip=${core.gzip}\nmin=${core.min}\n`);
+          NODE
+      - name: Pack
+        run: npm run pack:lib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: |
+            dist/npm/*.tgz
+            release.json
+          if-no-files-found: error
+
+  npm:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write   # npm trusted publishing (OIDC): no NPM_TOKEN secret
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - name: Publish to npm
+        env:
+          PACKAGE_VERSION: ${{ needs.build.outputs.version }}
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+        run: |
+          published=$(npm view "procedural-gems@$PACKAGE_VERSION" version --registry=https://registry.npmjs.org 2>/dev/null || true)
+          if [ "$published" = "$PACKAGE_VERSION" ]; then
+            echo "procedural-gems@$PACKAGE_VERSION is already published."
+          else
+            npm publish ./package/dist/npm/procedural-gems-*.tgz --access public --tag "$DIST_TAG" --registry=https://registry.npmjs.org --provenance
+          fi
+
+  release-assets:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - name: Attach the tarball to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" package/dist/npm/*.tgz --clobber
+
+  # Tells the site's API about the release, so the changelog and version badge update.
+  # Skipped until the API_URL variable and RELEASE_TOKEN secret are configured.
+  register:
+    needs: [build, npm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - name: Register the version with the site API
+        env:
+          API_URL: ${{ vars.API_URL }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+          GZIP_BYTES: ${{ needs.build.outputs.gzip }}
+          SIZE_BYTES: ${{ needs.build.outputs.min }}
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$RELEASE_TOKEN" ]; then
+            echo "::notice::API_URL or RELEASE_TOKEN is not set; the release was not registered with the site."
+            exit 0
+          fi
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const release = JSON.parse(readFileSync('package/release.json', 'utf8'));
+          const env = process.env;
+          const res = await fetch(`${env.API_URL.replace(/\/$/, '')}/admin/versions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.RELEASE_TOKEN}` },
+            body: JSON.stringify({
+              version: env.VERSION, channel: env.DIST_TAG, status: 'published', notes: release.body ?? '',
+              gitSha: env.GIT_SHA, sizeBytes: Number(env.SIZE_BYTES), gzipBytes: Number(env.GZIP_BYTES), publishedAt: new Date().toISOString(),
+            }),
+          });
+          if (!res.ok) throw new Error(`The API answered ${res.status}: ${await res.text()}`);
+          console.log(`Registered ${env.VERSION} (${env.DIST_TAG}).`);
+          NODE

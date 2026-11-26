@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>procedural-gems: floating gems</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #050506; color: #fafafa; font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      main { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+      section { min-height: 90vh; display: flex; flex-direction: column; justify-content: center; max-width: 520px; }
+      .hero { max-width: none; min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 24px; }
+      .slot { aspect-ratio: 1; width: 100%; max-width: 440px; margin: 0 auto; }
+      h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1; letter-spacing: -0.03em; margin: 0 0 20px; }
+      h2 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 8px; }
+      p { color: #a1a1aa; margin: 0; }
+      @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Scroll, and the stone is cut.</h1>
+          <p>The gem on the right is anchored to an empty element. Everything else on this page is ordinary HTML.</p>
+        </div>
+        <!-- the gem follows this box: its position comes from CSS -->
+        <div id="hero-gem" class="slot"></div>
+      </section>
+      <section><h2>One canvas</h2><p>All gems share a single fixed, click-through canvas, so the page only ever holds one WebGL context.</p></section>
+      <section><h2>Parallax</h2><p>The small gems in the margins are placed in viewport fractions and scroll at their own speed.</p></section>
+      <section><h2>Quiet when hidden</h2><p>Rendering stops when nothing moves and when the tab is hidden, and it honours reduced-motion settings.</p></section>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

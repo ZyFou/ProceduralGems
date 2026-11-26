@@ -1,0 +1,24 @@
+node_modules/
+dist/
+*.tgz
+.env
+.env.local
+*.log
+
+# site build output and generated downloads
+site/dist/
+site/public/examples/*.zip
+site/public/examples/manifest.json
+site/src/generated/
+
+# api runtime data
+api/storage/
+api/logs/
+
+# editors and tooling
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
+.claude/worktrees/

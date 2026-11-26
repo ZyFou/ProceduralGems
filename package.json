@@ -1,0 +1,37 @@
+{
+  "name": "procedural-gems-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Workspace for the procedural-gems package, its website and its API.",
+  "author": "ZyFou",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/procedural-gems",
+    "site"
+  ],
+  "scripts": {
+    "dev": "npm run prepare:site && npm run dev --workspace=site",
+    "prepare:site": "npm run build:lib && npm run size && npm run examples:zip",
+    "dev:api": "npm --prefix api run dev",
+    "build": "npm run prepare:site && npm run build:site",
+    "build:lib": "npm run build --workspace=procedural-gems",
+    "build:site": "npm run build --workspace=site",
+    "preview": "npm run preview --workspace=site",
+    "test": "npm run test --workspace=procedural-gems",
+    "test:api": "npm --prefix api test",
+    "typecheck": "npm run typecheck --workspace=procedural-gems && npm run typecheck --workspace=site",
+    "size": "node tools/size-report.mjs",
+    "test:package": "node tools/check-package.mjs",
+    "check:lib": "npm run typecheck --workspace=procedural-gems && npm run test && npm run build:lib && npm run size && npm run test:package",
+    "pack:lib": "node tools/pack-package.mjs",
+    "examples:zip": "node tools/zip-examples.mjs",
+    "cave:engine": "node tools/build-cave-engine.mjs"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3"
+  }
+}

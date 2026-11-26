@@ -1,0 +1,11 @@
+{
+  "order": 2,
+  "title": "Floating, scroll-morphing page",
+  "description": "A landing page with one fixed canvas: a hero stone that turns from rough crystal to cut gem as you scroll, plus small gems drifting in the margins with parallax.",
+  "stack": [
+    "dom",
+    "vite"
+  ],
+  "entry": "main.js",
+  "lang": "ts"
+}

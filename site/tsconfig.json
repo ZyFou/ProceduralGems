@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "procedural-gems": ["../packages/procedural-gems/src/index.ts"],
+      "procedural-gems/dom": ["../packages/procedural-gems/src/dom.ts"],
+      "procedural-gems/element": ["../packages/procedural-gems/src/element.ts"],
+      "procedural-gems/export": ["../packages/procedural-gems/src/export.ts"],
+      "procedural-gems/cave": ["../packages/procedural-gems/src/cave.ts"]
+    }
+  },
+  "include": ["src"]
+}

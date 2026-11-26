@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  library:
+    name: Library
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck --workspace=procedural-gems
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build:lib
+      # Fails when an entry point outgrows its gzip budget (tools/size-report.mjs).
+      - name: Bundle size budget
+        run: npm run size | tee size.txt
+      - name: Install the packed tarball and import every entry
+        run: npm run test:package
+      # The cave engine is generated from the original generator; it must match its source.
+      - name: Cave engine is up to date
+        run: |
+          npm run cave:engine
+          git diff --exit-code -- packages/procedural-gems/src/cave/engine.js
+      - name: Size summary
+        if: always()
+        run: |
+          {
+            echo '### Bundle size'
+            echo '```'
+            cat size.txt 2>/dev/null || echo 'size report did not run'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # Builds the library, zips the examples, then builds the site.
+      - name: Build
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck --workspace=procedural-gems-site
+      - name: Verify build output
+        run: |
+          test -f site/dist/index.html
+          test -f site/dist/examples/three-basic.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/dist
+          retention-days: 7
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm test

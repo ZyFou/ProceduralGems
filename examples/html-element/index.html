@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>procedural-gems: HTML element</title>
+    <!-- three is a peer dependency: map it once and every module shares the same copy -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://esm.sh/three@0.187.0",
+          "three/addons/": "https://esm.sh/three@0.187.0/examples/jsm/",
+          "procedural-gems/element": "https://esm.sh/procedural-gems@0.1.0/element?external=three"
+        }
+      }
+    </script>
+    <script type="module">import 'procedural-gems/element';</script>
+    <style>
+      body { margin: 0; min-height: 100vh; background: #050506; color: #a1a1aa; font: 14px/1.5 system-ui, sans-serif; }
+      .row { min-height: 100vh; display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: center; }
+      figure { margin: 0; text-align: center; }
+      procedural-gem { width: 220px; height: 220px; }
+      /* shown only where WebGL2 is missing */
+      procedural-gem[unsupported] { background: radial-gradient(circle, #27272a, transparent 70%); }
+      .tall { height: 180vh; display: grid; place-items: center; }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <figure><procedural-gem species="diamond" shape="brilliant" environment="void"></procedural-gem><figcaption>species + shape</figcaption></figure>
+      <figure><procedural-gem species="tourmaline" shape="crystal" seed="9" spin="0.6"></procedural-gem><figcaption>seed, spin</figcaption></figure>
+      <figure><procedural-gem species="quartz" shape="cluster" color="#4fd1c5" float="1"></procedural-gem><figcaption>custom colour</figcaption></figure>
+    </div>
+    <div class="tall">
+      <!-- stops: comma-separated shorthand, or a JSON array. The gem morphs while it crosses the viewport. -->
+      <procedural-gem stops="quartz double, amethyst brilliant, ruby oval, emerald step" style="width: 320px; height: 320px"></procedural-gem>
+    </div>
+  </body>
+</html>
