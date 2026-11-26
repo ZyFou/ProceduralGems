@@ -52,6 +52,18 @@ if [ "${#missing[@]}" -gt 0 ]; then
 fi
 su - "$DEPLOY_USER" -c 'echo "node $(node -v), pm2 $(pm2 -v)"'
 
+echo "== firewall"
+# Pangolin's Traefik runs in Docker and reaches the apps through the bridge gateway (172.18.0.1).
+bridge=$(ip -o -4 addr show | awk '$4 ~ /^172\.18\.0\.1\// {print $2; exit}')
+if command -v ufw > /dev/null && ufw status | grep -q "Status: active" && [ -n "$bridge" ]; then
+  for port in "$SITE_PORT" "$API_PORT"; do
+    ufw allow in on "$bridge" from 172.18.0.0/16 to 172.18.0.1 port "$port" proto tcp comment 'Traefik to ProceduralGems' > /dev/null
+  done
+  echo "ports $SITE_PORT and $API_PORT open to Traefik on $bridge"
+else
+  echo "ufw inactive or no 172.18.0.1 bridge, nothing to do"
+fi
+
 echo "== $ENV_FILE"
 if [ -f "$ENV_FILE" ]; then
   echo "exists, kept as is"
