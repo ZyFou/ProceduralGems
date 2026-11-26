@@ -2,6 +2,14 @@
 
 Procedural, ray-traced gems and crystals for Three.js scenes and for web pages, the site that presents them, and a small API that tracks releases and usage.
 
+[![procedural-gems: an amethyst crystal rendered next to the landing page headline](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/hero.jpg)](https://gems.zyfod.dev)
+
+| [Playground](https://gems.zyfod.dev/#/playground) | [26 minerals, 10 shapes](https://gems.zyfod.dev) | [Crystal cave](https://gems.zyfod.dev/#/cave) |
+| --- | --- | --- |
+| [![The playground with a ruby oval brilliant and its controls](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/playground.jpg)](https://gems.zyfod.dev/#/playground) | [![A grid of the 26 minerals grown as crystals](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/library.jpg)](https://gems.zyfod.dev) | [![A quartz cluster in the procedural crystal cave](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/cave.jpg)](https://gems.zyfod.dev/#/cave) |
+
+Live site, docs and playground: **[gems.zyfod.dev](https://gems.zyfod.dev)**
+
 | Folder | What it is |
 | --- | --- |
 | [`packages/procedural-gems`](packages/procedural-gems) | The npm package. TypeScript, built with esbuild. |

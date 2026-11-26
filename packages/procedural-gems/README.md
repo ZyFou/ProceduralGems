@@ -2,6 +2,14 @@
 
 Procedural, ray-traced gems and crystals for Three.js scenes and for the web page itself.
 
+[![procedural-gems: an amethyst crystal rendered next to the landing page headline](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/hero.jpg)](https://gems.zyfod.dev)
+
+| [Playground](https://gems.zyfod.dev/#/playground) | [26 minerals, 10 shapes](https://gems.zyfod.dev) | [Crystal cave](https://gems.zyfod.dev/#/cave) |
+| --- | --- | --- |
+| [![The playground with a ruby oval brilliant and its controls](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/playground.jpg)](https://gems.zyfod.dev/#/playground) | [![A grid of the 26 minerals grown as crystals](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/library.jpg)](https://gems.zyfod.dev) | [![A quartz cluster in the procedural crystal cave](https://raw.githubusercontent.com/ZyFou/ProceduralGems/main/docs/images/cave.jpg)](https://gems.zyfod.dev/#/cave) |
+
+Live site, docs and playground: **[gems.zyfod.dev](https://gems.zyfod.dev)**
+
 - **Nothing to download.** No models, textures or HDRIs: shapes come from plane equations, lighting from a function in the shader.
 - **Real optics.** Refraction, total internal reflection, dispersion and Beer-Lambert absorption, traced analytically inside each convex stone.
 - **One draw call.** A whole cluster is one opaque mesh. No transmission pass, no render targets.

@@ -108,7 +108,13 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: rsync --archive --compress --delete --itemize-changes site/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$SITE_DIR/"
+        # Hashed bundles are added, never deleted here: a page opened before the deploy keeps
+        # lazy-loading its old chunks. Everything else is mirrored, index.html last.
+        # Bundles unused for 14 days are removed after the restart below.
+        run: |
+          set -euo pipefail
+          rsync --archive --compress --itemize-changes site/dist/assets/ "$DEPLOY_USER@$DEPLOY_HOST:$SITE_DIR/assets/"
+          rsync --archive --compress --delete --delay-updates --exclude='/assets/' --itemize-changes site/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$SITE_DIR/"
 
       # The SQLite database lives on the server and is never overwritten; secrets are outside API_DIR.
       - name: Upload API
@@ -177,6 +183,8 @@ jobs:
             check_health "http://127.0.0.1:$SITE_PORT/" > /dev/null
             check_health "http://127.0.0.1:$API_PORT/health"
             echo
+            # Old hashed bundles: kept for pages opened before a deploy, dropped after two weeks.
+            find "$SITE_DIR/assets" -type f -mtime +14 -print -delete
             echo "Deployment successful"
           REMOTE
 
