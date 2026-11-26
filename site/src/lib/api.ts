@@ -3,6 +3,7 @@
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:6072/api/v1').replace(/\/$/, '');
 export const REPO_URL = import.meta.env.VITE_REPO_URL ?? 'https://github.com/ZyFou/ProceduralGems';
 export const PACKAGE_VERSION: string = __GEMS_VERSION__;
+export const SITE_VERSION: string = __SITE_VERSION__;
 
 export interface VersionItem {
   version: string;
@@ -76,7 +77,7 @@ function send(body: Record<string, unknown>): void {
   try { referrer = document.referrer && new URL(document.referrer).host !== location.host ? document.referrer : undefined; } catch { /* unparsable */ }
   fetch(API_URL + '/events', {
     method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, referrer, version: PACKAGE_VERSION }),
+    body: JSON.stringify({ ...body, referrer, version: SITE_VERSION }),
   }).catch(() => { /* the API is optional */ });
 }
 

@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CopyButton } from '@/components/code';
 import { cn } from '@/lib/utils';
+import { SITE_VERSION } from '@/lib/api';
 
 const MANAGERS = { npm: 'npm install procedural-gems three', pnpm: 'pnpm add procedural-gems three', yarn: 'yarn add procedural-gems three', bun: 'bun add procedural-gems three' } as const;
 
@@ -69,7 +70,7 @@ export function Footer() {
   return (
     <footer className="relative z-10 border-t border-line">
       <div className="mx-auto flex max-w-[1180px] flex-col gap-3 px-5 py-8 text-[12.5px] text-dim sm:flex-row sm:items-center sm:justify-between">
-        <span>procedural-gems is MIT licensed. Built by ZyFou.</span>
+        <span>procedural-gems is MIT licensed. Built by ZyFou. <span className="font-mono">Site v{SITE_VERSION}</span></span>
         <nav className="flex gap-5" aria-label="Footer">
           <a className="hover:text-foreground" href="#/docs">Docs</a>
           <a className="hover:text-foreground" href="#/playground">Playground</a>

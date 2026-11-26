@@ -94,7 +94,8 @@ export default function Home() {
   };
 
   useField((w) => {
-    const hero = Math.min(520, Math.max(260, w * 0.36));
+    // below lg the hero is one column and the gem box is the full content width (viewport minus padding)
+    const hero = w < 1024 ? Math.min(w - 40, 520) : Math.min(520, Math.max(260, w * 0.36));
     const gems: FieldGem[] = [
       // the hero stone: turns from rough crystal to cut gem over the first screen of scrolling
       { anchor: '#hero-gem', x: 0.5, y: 0.5, size: hero, spin: 0.22, scrollSpin: 0.25, stops: [{ species: 'amethyst', shape: 'double', seed: 5 }, { species: 'amethyst', shape: 'brilliant', seed: 7 }], progress: () => Math.min(1, window.scrollY / (window.innerHeight * 0.75)) },
@@ -126,7 +127,7 @@ export default function Home() {
       <div className="grid-fade pointer-events-none fixed inset-0" aria-hidden />
       <main className="relative z-10">
         {/* ───────── hero ───────── */}
-        <section className="mx-auto grid min-h-[100svh] max-w-[1180px] items-center gap-6 px-5 pt-28 pb-16 lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="mx-auto grid max-w-[1180px] items-center gap-4 px-5 pt-24 pb-2 lg:min-h-[100svh] lg:gap-6 lg:pt-28 lg:pb-16 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <p className="eyebrow">Three.js · WebGL2 · {core ? formatBytes(core.gzip) : '20 kB'} gzipped</p>
             <h1 className="mt-5 text-[clamp(40px,6.4vw,76px)] leading-[0.98] font-semibold">Gems, grown<br />in a shader.</h1>
@@ -152,11 +153,11 @@ export default function Home() {
         </section>
 
         {/* ───────── what it is ───────── */}
-        <section className="mx-auto max-w-[1180px] px-5 py-24">
+        <section className="mx-auto max-w-[1180px] px-5 py-14 lg:py-24">
           <SectionHead eyebrow="Why" title="A gemstone is geometry and one equation. So ship the equation.">
             Rendering convincing glass normally means a transmission pass, an environment map and a model for every stone. Here each gem is a list of planes, and one fragment shader traces light through them.
           </SectionHead>
-          <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
             {FEATURES.map((f, i) => (
               <Reveal key={f.title} delay={i * 50}>
                 <article className="glass h-full rounded-xl p-5">
@@ -170,7 +171,7 @@ export default function Home() {
         </section>
 
         {/* ───────── usage ───────── */}
-        <section className="mx-auto max-w-[1180px] px-5 py-24">
+        <section className="mx-auto max-w-[1180px] px-5 py-14 lg:py-24">
           <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <SectionHead eyebrow="Usage" title="A mesh in your scene, or an element on your page.">
               The core is a <span className="text-foreground">THREE.Mesh</span> with its own geometry and material. The DOM layer wraps it in a transparent canvas that handles scrolling, visibility and resolution for you.
@@ -193,14 +194,14 @@ export default function Home() {
         {/* ───────── scroll morph ───────── */}
         <section ref={morphRef} className="relative" style={{ height: `${MORPH.length * 85}vh` }} aria-label="Scroll morphing demonstration">
           <div className="sticky top-0 mx-auto grid h-[100svh] max-w-[1180px] items-center gap-6 px-5 lg:grid-cols-2">
-            <div id="morph-gem" className="pointer-events-none order-2 mx-auto aspect-square w-full max-w-[440px] lg:order-1" aria-hidden />
+            <div id="morph-gem" className="pointer-events-none order-2 mx-auto aspect-square w-full max-w-[240px] lg:order-1 lg:max-w-[440px]" aria-hidden />
             <div className="order-1 lg:order-2">
               <p className="eyebrow">Scroll morphing</p>
               <h2 className="mt-3 text-[clamp(26px,3.6vw,40px)] leading-[1.08] font-semibold">Keep scrolling. It is the same mesh.</h2>
               <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-muted">
                 Any two stones can blend, because both are just planes. Faces pointing the same way are paired and rotate into place; the rest slide in from an edge. Geometry is rebuilt each frame in a quarter of a millisecond.
               </p>
-              <ol className="mt-8 flex flex-col gap-1">
+              <ol className="mt-5 flex flex-col gap-1 lg:mt-8">
                 {MORPH.map((m, i) => (
                   <li key={m.label} className={cn('flex gap-4 rounded-lg border border-transparent px-3 py-2.5 transition-colors duration-300', i === step && 'glass')}>
                     <span className={cn('font-mono text-[12px] tabular transition-colors', i === step ? 'text-foreground' : 'text-dim')}>0{i + 1}</span>
@@ -216,7 +217,7 @@ export default function Home() {
         </section>
 
         {/* ───────── species ───────── */}
-        <section className="mx-auto max-w-[1180px] px-5 py-24">
+        <section className="mx-auto max-w-[1180px] px-5 py-14 lg:py-24">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionHead eyebrow="Library" title={`${SPECIES_KEYS.length} minerals, ${SHAPES.length} shapes, any seed.`}>
               Clear stones, native metals, banded stones, three opals and labradorite. Each species sets the natural habit, colour zoning, refractive index and dispersion.
@@ -242,11 +243,11 @@ export default function Home() {
         </section>
 
         {/* ───────── pipeline ───────── */}
-        <section className="mx-auto max-w-[1180px] px-5 py-24">
+        <section className="mx-auto max-w-[1180px] px-5 py-14 lg:py-24">
           <SectionHead eyebrow="Rendering pipeline" title="Four steps from a seed to a pixel.">
             No path tracer and no screen-space tricks. A convex solid has a closed-form answer to "where does this ray leave?", and that is the whole renderer.
           </SectionHead>
-          <div className="mt-12 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-3 md:grid-cols-2 lg:mt-12 lg:grid-cols-4">
             {PIPELINE.map((p, i) => (
               <Reveal key={p.n} delay={i * 70}>
                 <article className="glass flex h-full flex-col rounded-xl p-5">
@@ -262,12 +263,12 @@ export default function Home() {
         </section>
 
         {/* ───────── cave ───────── */}
-        <section className="mx-auto max-w-[1180px] px-5 py-24">
+        <section className="mx-auto max-w-[1180px] px-5 py-14 lg:py-24">
           <CaveTeaser />
         </section>
 
         {/* ───────── closing ───────── */}
-        <section className="mx-auto flex max-w-[1180px] flex-col items-center px-5 pt-16 pb-28 text-center">
+        <section className="mx-auto flex max-w-[1180px] flex-col items-center px-5 pt-6 pb-20 text-center lg:pt-16 lg:pb-28">
           <Reveal className="flex flex-col items-center">
             <h2 className="text-[clamp(28px,4.4vw,52px)] leading-[1.04] font-semibold">Put one on your page.</h2>
             <p className="mt-4 max-w-[460px] text-[15px] text-muted">Install the package, or design a stone in the playground and copy the code it writes for you.</p>
