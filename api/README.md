@@ -34,6 +34,7 @@ Read from the environment, and from `.env` in this folder when it exists (real e
 
 | Variable | Default | Notes |
 | --- | --- | --- |
+| `ENV_FILE` | `./.env` | File loaded at start. Production keeps it outside the deployed folder (see `deploy/setup-vps.sh`). |
 | `NODE_ENV` | `development` | `production` turns on the checks below. |
 | `API_HOST` | `0.0.0.0` | |
 | `API_PORT` | `6072` | |

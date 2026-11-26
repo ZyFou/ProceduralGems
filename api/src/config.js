@@ -13,8 +13,11 @@ const DEVELOPMENT_ADMIN_PASSWORD = 'gems-dev';
 const DEVELOPMENT_SESSION_SECRET = 'gems-development-session-secret-not-for-production';
 const DEVELOPMENT_PRIVACY_SECRET = 'gems-development-privacy-secret-not-for-production';
 
-/** Loads `api/.env` into process.env when it exists. Real env vars win. */
-export function loadEnvFile(path = join(apiRoot, '.env')) {
+/**
+ * Loads `api/.env` (or the file named by ENV_FILE) into process.env when it exists. Real env vars win.
+ * ENV_FILE lets production keep the secrets outside the folder the deploy user can write to.
+ */
+export function loadEnvFile(path = process.env.ENV_FILE || join(apiRoot, '.env')) {
   if (!existsSync(path)) return false;
   process.loadEnvFile(path);
   return true;

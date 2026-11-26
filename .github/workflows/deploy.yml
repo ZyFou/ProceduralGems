@@ -4,11 +4,13 @@ name: Deploy site and API
 # under pm2. Until the deploy secrets exist the workflow still builds and tests, then stops.
 #
 # Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY
-# Variables: API_URL   public API base, e.g. https://api.example.com/api/v1 (baked into the site build)
-#            SITE_DIR  default /home/ProceduralGems
-#            API_DIR   default /home/ProceduralGemsApi
-#            SITE_PORT default 6071        API_PORT default 6072
-# The server needs Node 22.13+, pm2, and an .env file in API_DIR (see api/.env.example).
+# Variables (all optional):
+#            API_URL   public API base baked into the site, default https://api.gems.zyfod.dev/api/v1
+#            APP_ROOT  default /home/ProceduralGems (site in web/, API in api/, secrets in .env)
+#            SITE_PORT default 5050        API_PORT default 5051
+# The server is prepared once with deploy/setup-vps.sh: it creates the folders, authorizes the
+# deploy key and writes APP_ROOT/.env, which belongs to root so the deploy user can read it only.
+# Pangolin routes gems.zyfod.dev to SITE_PORT and api.gems.zyfod.dev to API_PORT.
 
 on:
   push:
@@ -23,10 +25,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SITE_DIR: ${{ vars.SITE_DIR || '/home/ProceduralGems' }}
-  API_DIR: ${{ vars.API_DIR || '/home/ProceduralGemsApi' }}
-  SITE_PORT: ${{ vars.SITE_PORT || '6071' }}
-  API_PORT: ${{ vars.API_PORT || '6072' }}
+  APP_ROOT: ${{ vars.APP_ROOT || '/home/ProceduralGems' }}
+  SITE_DIR: ${{ vars.APP_ROOT || '/home/ProceduralGems' }}/web
+  API_DIR: ${{ vars.APP_ROOT || '/home/ProceduralGems' }}/api
+  ENV_FILE: ${{ vars.APP_ROOT || '/home/ProceduralGems' }}/.env
+  SITE_PORT: ${{ vars.SITE_PORT || '5050' }}
+  API_PORT: ${{ vars.API_PORT || '5051' }}
+  API_URL: ${{ vars.API_URL || 'https://api.gems.zyfod.dev/api/v1' }}
 
 jobs:
   deploy:
@@ -49,7 +54,7 @@ jobs:
         run: npm test
       - name: Build library, examples and site
         env:
-          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_API_URL: ${{ env.API_URL }}
           VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: npm run build
       - name: Verify site build
@@ -96,7 +101,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-        run: ssh -o BatchMode=yes -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" "node --version && npm --version && pm2 --version && mkdir -p '$SITE_DIR' '$API_DIR'"
+        run: ssh -o BatchMode=yes -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" "node --version && npm --version && pm2 --version && test -w '$SITE_DIR' && test -w '$API_DIR' && test -r '$ENV_FILE'"
 
       - name: Upload site
         if: steps.secrets.outputs.ready == 'true'
@@ -105,7 +110,7 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: rsync --archive --compress --delete --itemize-changes site/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$SITE_DIR/"
 
-      # .env and the SQLite database live on the server and are never overwritten.
+      # The SQLite database lives on the server and is never overwritten; secrets are outside API_DIR.
       - name: Upload API
         if: steps.secrets.outputs.ready == 'true'
         env:
@@ -122,7 +127,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          ssh "$DEPLOY_USER@$DEPLOY_HOST" "SITE_DIR='$SITE_DIR' API_DIR='$API_DIR' SITE_PORT='$SITE_PORT' API_PORT='$API_PORT' bash -s" <<'REMOTE'
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "SITE_DIR='$SITE_DIR' API_DIR='$API_DIR' ENV_FILE='$ENV_FILE' SITE_PORT='$SITE_PORT' API_PORT='$API_PORT' bash -s" <<'REMOTE'
             set -Eeuo pipefail
 
             on_error() {
@@ -139,10 +144,12 @@ jobs:
 
             test -f "$SITE_DIR/index.html"
             test -f "$API_DIR/package-lock.json"
-            if [ ! -f "$API_DIR/.env" ]; then
-              echo "ERROR: $API_DIR/.env is missing. Create it from .env.example first."
+            if [ ! -r "$ENV_FILE" ]; then
+              echo "ERROR: $ENV_FILE is missing or unreadable. Run deploy/setup-vps.sh as root first."
               exit 1
             fi
+            # The API reads its secrets from ENV_FILE (root-owned, read-only for the deploy user).
+            export ENV_FILE
 
             cd "$API_DIR"
             npm ci --omit=dev
@@ -159,9 +166,16 @@ jobs:
             pm2 startOrRestart ecosystem.config.cjs --env production --update-env
             pm2 save
 
-            sleep 4
-            curl --fail --silent --show-error --max-time 20 "http://127.0.0.1:$SITE_PORT/" > /dev/null
-            curl --fail --silent --show-error --max-time 20 "http://127.0.0.1:$API_PORT/health"
+            check_health() {
+              for attempt in $(seq 1 15); do
+                if curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "$1"; then return 0; fi
+                sleep 2
+              done
+              echo "Health check failed: $1"
+              return 1
+            }
+            check_health "http://127.0.0.1:$SITE_PORT/" > /dev/null
+            check_health "http://127.0.0.1:$API_PORT/health"
             echo
             echo "Deployment successful"
           REMOTE
@@ -177,6 +191,7 @@ jobs:
               echo "## Deployed"
               echo "- Site: \`$SITE_DIR\` on port \`$SITE_PORT\` (pm2: procedural-gems-site)"
               echo "- API: \`$API_DIR\` on port \`$API_PORT\` (pm2: procedural-gems-api)"
+              echo "- Public: https://gems.zyfod.dev and ${API_URL}"
               echo "- Commit: \`${{ github.sha }}\`"
             else
               echo "## Built, not deployed"
